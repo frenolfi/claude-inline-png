@@ -41,11 +41,20 @@ It should also work in iTerm2 3.5 or newer, in fullscreen rendering, according t
 
 The simplest way is to ask in a Claude Code session in the terminal:
 
-> Install the plugin frenolfi/claude-inline-png
+> Check that the plugin frenolfi/claude-inline-png on GitHub is safe, and then install it
 
 Then follow its recommendations, such as reloading plugins or setting a variable for your environment.
 
-Or install it yourself, at the prompt of the session:
+Or do it yourself. To check the plugin before you install it, from a shell:
+
+```
+git clone https://github.com/frenolfi/claude-inline-png
+claude plugin validate ./claude-inline-png
+```
+
+This lists the events that the plugin handles and the calls that it makes, without running it: see [List what a mod does before you install one](https://code.claude.com/docs/en/plugins/mods/overview#list-what-a-mod-does-before-you-install-one) in the Claude Code docs. [Tools and hooks](#tools-and-hooks) explains what each one is for.
+
+To install it, at the prompt of the session:
 
 ```
 /plugin install terminal-inline-png --marketplace frenolfi/claude-inline-png
@@ -210,13 +219,7 @@ For large images, the plugin gives the path to your terminal, and the terminal o
 
 ### Check it yourself
 
-From a clone, this lists every hook and every call a mod makes, without running it (Claude Code refuses to load a mod whose calls it cannot list):
-
-```
-claude plugin validate .
-```
-
-The hooks and calls are those of [Tools and hooks](#tools-and-hooks).
+[Install](#install) shows how to list the hooks and calls of the plugin before you install it.
 
 To report a security problem, open an [issue](https://github.com/frenolfi/claude-inline-png/issues).
 
