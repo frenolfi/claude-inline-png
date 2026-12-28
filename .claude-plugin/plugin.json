@@ -1,6 +1,6 @@
 {
   "name": "terminal-inline-png",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Draws PNG images inline in the Claude Code terminal (Ghostty, kitty, tmux with passthrough): the ones Claude reads, the ones an MCP server returns and the ones Claude sends you",
   "author": {
     "name": "Federico Renolfi"

@@ -92,6 +92,43 @@ test('draws a PNG that Claude read, in any session', async ($, on) => {
   await ui.unmount()
 })
 
+/** The row of a `Read` call, drawn above its result. */
+const row = (tool_use_id: string, file_path: string, tool = 'Read') =>
+  ({
+    plugin: 'terminal-inline-png',
+    component: 'ToolUse',
+    requestId: tool_use_id,
+    surface: 'terminal',
+    props: { tool_use_id, tool, input: { file_path }, isRunning: true, isErrored: false, isInterrupted: false },
+  }) as const
+
+const resultOf = (tool_use_id: string, type: string) => {
+  const { props, ...rest } = read(type)
+  return { ...rest, requestId: tool_use_id, props: { ...props, tool_use_id } } as const
+}
+
+test('a result alone takes its path from the row above it, which is left as it is', async ($, on) => {
+  engine(on)
+  const above = await $.ui.mount(row('toolu_row', '/tmp/large.png'))
+  expect((await above.find({ type: 'Text', text: /engine/ }))?.text).toBe('engine')
+
+  const ui = await $.ui.mount(resultOf('toolu_row', 'image/jpeg'))
+  expect((await ui.find({ type: 'Image' }))?.props.source).toEqual({ file: '/tmp/large.png', format: 'png', generation: 95 })
+  expect(await ui.find({ type: 'Link', text: /large\.png/ })).toBeTruthy()
+  await ui.unmount()
+  await above.unmount()
+})
+
+test('the row of another tool gives no path', async ($, on) => {
+  engine(on)
+  const above = await $.ui.mount(row('toolu_edit', '/tmp/large.png', 'Edit'))
+  const ui = await $.ui.mount(resultOf('toolu_edit', 'image/jpeg'))
+
+  expect(await ui.find({ type: 'Image' })).toBeFalsy()
+  await ui.unmount()
+  await above.unmount()
+})
+
 test('leaves a JPEG that Claude read to the engine', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(read('image/jpeg'))

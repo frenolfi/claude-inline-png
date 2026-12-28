@@ -368,15 +368,20 @@ export const register: Register = (on, options) => {
     )
   })
 
-  on('tool.call', { tool: 'Read' }, ($, e, next) => {
-    readPaths.set(e.tool_use_id, e.file_path)
-    if (readPaths.size > READ_PATHS_LIMIT) {
-      const oldest = readPaths.keys().next().value
-      if (oldest !== undefined) readPaths.delete(oldest)
+  // The row of a call holds its path, which the result drawn under it does not. The row itself is left as it is.
+  on('ui.render', { component: 'ToolUse' }, ($, e, next) => {
+    const path = (e.props.input as { file_path?: unknown } | undefined)?.file_path
+    if (e.surface === 'terminal' && e.props.tool === 'Read' && typeof path === 'string') {
+      readPaths.delete(e.props.tool_use_id)
+      readPaths.set(e.props.tool_use_id, path)
+      if (readPaths.size > READ_PATHS_LIMIT) {
+        const oldest = readPaths.keys().next().value
+        if (oldest !== undefined) readPaths.delete(oldest)
+      }
     }
 
     return next(e)
-  }).catch(($, e, next) => next(e))
+  })
 
   on('tool.describe', { tool: 'Read' }, async ($, e, next) => {
     const answer = await next(e)

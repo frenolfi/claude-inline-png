@@ -164,15 +164,30 @@ An image that Claude reads, or that an MCP server returns, uses tokens of its ow
 
 Like every Claude Code mod, this one runs inside Claude Code with your user's permissions and is not sandboxed. This is all it uses of them; the code is one file, [hooks/register.tsx](hooks/register.tsx).
 
-**What it hooks**
+### Tools and hooks
 
-| Hook | What it does |
+The plugin adds no tools and calls none. It hooks into these tools of Claude Code:
+
+| Tool | Hook | What the plugin does |
+| --- | --- | --- |
+| `Read` | `tool.describe` | Adds [the hint](#the-hint-to-claude) at the end of the tool's description, which Claude reads. The rest of the description goes on unchanged. You can turn it off |
+| `Read` | `ui.render` | Draws the PNG that Claude read. From the row of the call it takes the path of the file, and remembers it, in memory, for the last 200 calls |
+| `SendUserFile` | `ui.render` | Draws the PNGs that Claude sends you, with their caption |
+| MCP tools (`mcp__*`) | `ui.render` | Draws the PNGs in the result, under what Claude Code shows. It uses the result only, not the tool's input |
+
+`tool.describe` is registered for `Read` alone, so the plugin does not get the descriptions of other tools, nor your settings or instructions. `ui.render` is registered for the rows, the groups and the results of all tool calls, as Claude Code draws them: those of any other tool, and every surface but the terminal, are passed on to Claude Code as they are. It changes what you see, not what Claude gets.
+
+These are the calls it makes to the plugin API:
+
+| Call | What for |
 | --- | --- |
-| Drawing of a tool's result, and of a group of tool calls | Adds the pictures of `Read`, `SendUserFile` and MCP tools. Other results, and every surface but the terminal, are left to Claude Code |
-| Each `Read` call | Remembers the path, in memory, for the last 200 calls, to show it below the picture. The call goes on unchanged: it is never blocked, altered or approved |
-| The description of the `Read` tool, which Claude reads | Adds [the hint](#the-hint-to-claude) at the end, which you can turn off. The rest goes on unchanged |
+| `$.ui.resolve` | Get the elements to draw with: boxes, text, buttons, links and images |
+| `$.fs.read`, `$.fs.stat` | Read a PNG, or only its header, and its size on disk; see below |
+| `$.env.get` | Know which terminal it is in, from the five variables listed below |
+| `$.session.surfaces` | Know whether the session is in a terminal, before adding the hint |
+| `$.state.get`, `$.state.set` | Keep which pictures are collapsed, and get the size of a character in pixels |
 
-**What it reads from disk**
+### What it reads from disk
 
 - **Images Claude sends you:** the `.png` file, whole up to 2 MiB; over that, only its first 24 bytes, which hold its size, and only when Claude Code does not give the size.
 - **Images from MCP servers:** the first 24 bytes of the PNG that Claude Code saved in a `tool-results` folder, when Claude Code does not give the size.
@@ -181,7 +196,7 @@ Like every Claude Code mod, this one runs inside Claude Code with your user's pe
 
 For large images, the plugin gives the path to your terminal, and the terminal opens the file. These reads do not go through Claude Code's permission rules, but the plugin only takes paths ending in `.png` that a tool result or a `Read` call names.
 
-**What it does not do**
+### What it does not do
 
 - It does not connect to the internet, and it sends no usage data, telemetry or anything else anywhere.
 - It does not write, change or delete files. Which pictures are collapsed is kept in memory for the session.
@@ -189,17 +204,19 @@ For large images, the plugin gives the path to your terminal, and the terminal o
 - It does not change your messages, Claude's answers, permissions or settings. The only text it gives Claude is the hint above.
 - It has no dependencies and downloads nothing.
 
-**What to keep in mind**
+### What to keep in mind
 
 - An image from an MCP server is decoded by your terminal, as any image it shows. An MCP server could also write a line that names another `.png` in a folder called `tool-results` on your disk: it would be drawn on your screen, and nothing would go back to the server or to Claude.
 
-**Check it yourself.** From a clone, this lists every hook and every call a mod makes, without running it (Claude Code refuses to load a mod whose calls it cannot list):
+### Check it yourself
+
+From a clone, this lists every hook and every call a mod makes, without running it (Claude Code refuses to load a mod whose calls it cannot list):
 
 ```
 claude plugin validate .
 ```
 
-The calls are `$.env.get`, `$.fs.read`, `$.fs.stat`, `$.session.surfaces`, `$.state.get`, `$.state.set` and `$.ui.resolve`. There is no `$.http`, `$.process`, `$.fs.write` or `$.model`.
+The hooks and calls are those of [Tools and hooks](#tools-and-hooks).
 
 To report a security problem, open an [issue](https://github.com/frenolfi/claude-inline-png/issues).
 
