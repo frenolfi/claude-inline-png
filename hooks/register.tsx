@@ -114,8 +114,8 @@ const boxFor = ({ width, height }: TSize, viewport: RenderViewport | undefined, 
 const cellSize = async ($: EngineInterface, { cell }: TLimits): Promise<TSize> =>
   (await read($, { plugin: 'engine', key: 'cellPixels' })) ?? cell
 
-/** One picture to draw. `png` is absent when its bytes are not at hand: then `path` is a PNG file. */
-type TShown = { id: string; name: string; size: TSize; png?: string | null; path?: string; generation?: number }
+/** One picture to draw. `png` is absent when its bytes are not at hand: then `path` is a PNG file. `isReduced`: `size` may not be the original's. */
+type TShown = { id: string; name: string; size: TSize; isReduced?: boolean; png?: string | null; path?: string; generation?: number }
 
 const isPngFile = (path?: string): path is string => path !== undefined && path.startsWith('/') && /\.png$/i.test(path)
 
@@ -132,7 +132,9 @@ const readImage = (id: string, output: unknown, path?: string): TShown | null =>
   const height = dimensions?.originalHeight ?? dimensions?.displayHeight
   const size = width && height ? { width, height } : png ? pngSize(png) : FALLBACK_SIZE
 
-  return size ? { id, name: path?.split('/').pop() ?? 'image.png', size, png, path, generation: originalSize } : null
+  const isReduced = !dimensions?.originalWidth || !dimensions.originalHeight
+
+  return size ? { id, name: path?.split('/').pop() ?? 'image.png', size, isReduced, png, path, generation: originalSize } : null
 }
 
 type TBlock = { type?: string; text?: string; source?: { media_type?: string; data?: string } }
@@ -248,7 +250,11 @@ const withBytes = async ($: EngineInterface, images: TShown[]): Promise<TShown[]
   )
 }
 
-/** The pictures one under another, each with its button and its path below. */
+/** The picture's own size, such as `(1024x768px)`; null where it is not known for sure. */
+const sizeLabel = ({ size, isReduced }: TShown) =>
+  isReduced || size === FALLBACK_SIZE ? null : `(${size.width}x${size.height}px)`
+
+/** The pictures one under another, each with its button, its size in pixels and its path below. */
 const draw = async (
   $: EngineInterface,
   { Box, Button, Image, Link, Text }: Elements['terminal'],
@@ -264,6 +270,7 @@ const draw = async (
   return images.map(image => {
     const source = sources[open.indexOf(image)]
     const isHidden = hidden[image.id] === true
+    const label = sizeLabel(image)
     const toggle = () =>
       update($, collapsed, ({ [image.id]: was, ...others }) => (was ? others : { ...others, [image.id]: true as const }))
 
@@ -274,6 +281,7 @@ const draw = async (
           {source || isHidden ? (
             <Button key={`toggle-${image.id}`} label={isHidden ? 'expand' : 'collapse'} dimColor onPress={toggle} />
           ) : null}
+          {label ? <Text dimColor>{label}</Text> : null}
           <Text dimColor>{image.path ? <Link href={fileUrl(image.path)} label={image.path} /> : `[image] ${image.name}`}</Text>
         </Box>
       </Box>

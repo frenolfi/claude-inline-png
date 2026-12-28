@@ -1,10 +1,14 @@
 # claude-inline-png
 
-Based on [claude-inline-images](https://github.com/kbrianps/claude-inline-images) by Brian Pravato (MIT).
-
 A Claude Code mod that draws PNG images right in your terminal, instead of a one-line `[image] file.png` reference.
 
+![Asking Claude to show a PNG, which is drawn in the terminal, then collapsing and expanding it, and changing its magnification to 0.5 and to 2.0](assets/demo.gif)
+
+Based on [claude-inline-images](https://github.com/kbrianps/claude-inline-images) by Brian Pravato (MIT).
+
 The repository and marketplace are called claude-inline-png; the plugin itself is terminal-inline-png.
+
+It draws three kinds of images:
 
 - **Images Claude reads** (the `Read` tool on a `.png`) show up under the "Read N files" line, in any session.
 - **Images Claude sends you** (the `SendUserFile` tool, in Remote Control sessions) show up with the caption above.
@@ -12,15 +16,11 @@ The repository and marketplace are called claude-inline-png; the plugin itself i
 
 By default a picture is drawn at twice its size in screen pixels, the usual size on a high-density (Retina) screen, or at the width of the conversation if that is less, always in its own proportions. One taller than the screen scrolls.
 
-Each image has its path below it as a link: click it to open the file in your system image viewer. Next to it, `[ collapse ]` hides the image and `[ expand ]` shows it again (click them in fullscreen rendering).
+Each image has its path below it as a link: click it to open the file in your system image viewer. Next to it are the size of the image in pixels, such as `(1024x768px)`, and a button: `[ collapse ]` hides the image and `[ expand ]` shows it again (click them in fullscreen rendering).
 
 In classic rendering (`/tui classic`), images that have already scrolled up wrap like text when the window gets narrower. Hence fullscreen rendering (`/tui fullscreen`) is recommended: in this mode, when you resize the window, every image is drawn again at the new width.
 
-A 4005×6009 photo that Claude read, in kitty at magnification 0.25:
-
-![The photo drawn under the "Read 1 file" line, with the collapse button and the path of the file below it](assets/demo.png)
-
-Glacier photograph © 2026 Federico Renolfi, all rights reserved. The screenshot is under this repository's MIT license, but the photograph shown in it is not: you may copy the screenshot as part of this plugin or to talk about it, not extract the photograph or use it on its own.
+Glacier photograph © 2026 Federico Renolfi, all rights reserved. The animation is under this repository's MIT license, but the photograph shown in it is not: you may copy the animation as part of this plugin or to talk about it, not extract the photograph or use it on its own.
 
 ## Terminals
 
@@ -77,6 +77,14 @@ In `/config`:
 | terminal-inline-png: Hint to Claude | on or off; see [The hint to Claude](#the-hint-to-claude) | on |
 | terminal-inline-png: Hint terminals | names separated by commas, compared with `TERM` and `TERM_PROGRAM` | xterm-kitty, xterm-ghostty, ghostty, iTerm.app |
 | terminal-inline-png: Character size | width x height of a character in pixels, such as `16x34`; used only where the terminal does not state it, as in [tmux](#tmux) | empty (10x20) |
+
+Or set one directly, at the prompt of the session:
+
+```
+/config terminal-inline-png.magnification=1.0
+/config terminal-inline-png.maxColumns=100
+/config terminal-inline-png.hint=false
+```
 
 For the size, the smallest of three wins: the magnified image, the maximum width and the window. With no limit, an image is still 255 characters wide at most, which is what Claude Code can draw. So a narrower window always shrinks the image, and a wide one never stretches it past the magnification.
 
@@ -138,7 +146,7 @@ It is added in the terminals of the option "Hint terminals": kitty, Ghostty and 
 
 Inside tmux, what counts is the terminal outside, which the plugin knows by the variables `KITTY_WINDOW_ID` and `GHOSTTY_RESOURCES_DIR`. They tell the terminal in which tmux was *started*: if you attach to it later from another one, the hint follows the first. Where neither is set there is no hint; add `tmux` to the list to have it anyway.
 
-We asked Claude to show two images, one after the other (a photo, then the same photo in black and white), in 60 sessions with the hint and 15 without (Claude Code 2.1.358, interactive, on a Team plan):
+We asked Claude to show two images, one after the other (a photo, then the same photo in black and white), in 60 sessions with the hint and 15 without (Claude Code 2.1.358, interactive):
 
 | Model | Opened no viewer, with the hint | Without the hint |
 | --- | --- | --- |
@@ -208,4 +216,4 @@ The plugin API this mod uses is early access in Claude Code and may change betwe
 
 ## License
 
-[MIT](LICENSE), icon and screenshot included. The only exception is the photograph that the screenshot shows, [assets/demo.png](assets/demo.png): © 2026 Federico Renolfi, all rights reserved.
+[MIT](LICENSE), icon and animation included. The only exception is the photograph shown in [assets/demo.gif](assets/demo.gif): © 2026 Federico Renolfi, all rights reserved.

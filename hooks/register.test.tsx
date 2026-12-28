@@ -242,6 +242,43 @@ test('collapses a picture to its path and expands it again', async ($, on) => {
   await ui.unmount()
 })
 
+test('the size in pixels is between the button and the path, also when collapsed', async ($, on) => {
+  engine(on)
+  const ui = await $.ui.mount(group('image/jpeg'))
+  expect((await ui.find({ type: 'Text', text: /px\)/ }))?.text).toBe('(4x2px)')
+
+  await ui.press({ key: 'toggle-toolu_3' })
+  expect(await ui.find({ type: 'Image' })).toBeFalsy()
+  expect((await ui.find({ type: 'Text', text: /px\)/ }))?.text).toBe('(4x2px)')
+  await ui.unmount()
+})
+
+test('the size of a reduced image is the original one', async ($, on) => {
+  engine(on)
+  const ui = await $.ui.mount(mcp([block('image/jpeg'), { type: 'text', text: REDUCED }]))
+
+  expect((await ui.find({ type: 'Text', text: /px\)/ }))?.text).toBe('(2620x820px)')
+  await ui.unmount()
+})
+
+test('a size that is not known for sure is not shown', async ($, on) => {
+  engine(on)
+  files(on, '')
+  const { props, ...rest } = read('image/png')
+  for (const dimensions of [undefined, { displayWidth: 4, displayHeight: 2 }]) {
+    const output = { ...props.output, file: { ...props.output.file, dimensions } }
+    const ui = await $.ui.mount({ ...rest, props: { ...props, output } } as never)
+    expect(await ui.find({ type: 'Image' })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /px\)/ })).toBeFalsy()
+    await ui.unmount()
+  }
+
+  const ui = await $.ui.mount(mcp([block('image/jpeg'), { type: 'text', text: '[Image: source: /tmp/s/tool-results/unread.png]' }]))
+  expect(await ui.find({ type: 'Image' })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /px\)/ })).toBeFalsy()
+  await ui.unmount()
+})
+
 test('past 2 MiB together, the terminal reads the file of the pictures left', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(
