@@ -1,8 +1,10 @@
-# terminal-inline-png
+# claude-inline-png
 
 Based on [claude-inline-images](https://github.com/kbrianps/claude-inline-images) by Brian Pravato (MIT).
 
 A Claude Code mod that draws PNG images right in your terminal, instead of a one-line `[image] file.png` reference.
+
+The repository and marketplace are called claude-inline-png; the plugin itself is terminal-inline-png.
 
 - **Images Claude reads** (the `Read` tool on a `.png`) show up under the "Read N files" line, in any session.
 - **Images Claude sends you** (the `SendUserFile` tool, in Remote Control sessions) show up with the caption above.
@@ -20,9 +22,30 @@ A 4005×6009 photo that Claude read, in kitty at magnification 0.25:
 
 Glacier photograph © 2026 Federico Renolfi, all rights reserved. The screenshot is under this repository's MIT license, but the photograph shown in it is not: you may copy the screenshot as part of this plugin or to talk about it, not extract the photograph or use it on its own.
 
+## Terminals
+
+Works in terminals that support the [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/). Tested, on macOS, in kitty v0.51.1 and Ghostty v1.4.0, and in tmux 3.8a inside both.
+
+Where the terminal can't draw the picture, you get the file name and the path, never a broken box.
+
+| Terminal | Result |
+| --- | --- |
+| Ghostty | image |
+| kitty | image |
+| tmux with [passthrough](#tmux) | image |
+| tmux without passthrough | `[image] name.png` and the clickable path |
+
+It should also work in iTerm2 3.5 or newer, in fullscreen rendering, according to the Claude Code docs, but we have not tested it.
+
 ## Install
 
-At the prompt of a Claude Code session in the terminal:
+The simplest way is to ask in a Claude Code session in the terminal:
+
+> Install the plugin frenolfi/claude-inline-png
+
+Then follow its recommendations, such as reloading plugins or setting a variable for your environment.
+
+Or install it yourself, at the prompt of the session:
 
 ```
 /plugin install terminal-inline-png --marketplace frenolfi/claude-inline-png
@@ -34,8 +57,6 @@ Or from a shell:
 claude plugin marketplace add frenolfi/claude-inline-png
 claude plugin install terminal-inline-png@claude-inline-png
 ```
-
-If you have the original `inline-images` plugin, uninstall it first: with both, images are drawn by the two of them.
 
 To work on the code, add a clone instead (`claude plugin marketplace add <path of the clone>`): it is read from that folder, and `/reload-plugins` loads an edit.
 
@@ -58,6 +79,45 @@ In `/config`:
 | terminal-inline-png: Character size | width x height of a character in pixels, such as `16x34`; used only where the terminal does not state it, as in [tmux](#tmux) | empty (10x20) |
 
 For the size, the smallest of three wins: the magnified image, the maximum width and the window. With no limit, an image is still 255 characters wide at most, which is what Claude Code can draw. So a narrower window always shrinks the image, and a wide one never stretches it past the magnification.
+
+## tmux
+
+Add to `~/.tmux.conf` and restart tmux:
+
+```
+set -g allow-passthrough on
+set -g focus-events on
+```
+
+Without them you see `[image] name.png` in place of the picture. Seeing an image with `kitten icat` does not show that tmux is set up: `icat` turns `allow-passthrough` on by itself, for its own pane only.
+
+**Large images.** Set `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` to `1`, or images over 2 MiB are not drawn in tmux: Claude Code does not have the terminal open files there by itself. For one session:
+
+```
+CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1 claude
+```
+
+To have it in every tmux session, and only there, add to `~/.zshrc` or `~/.bashrc`:
+
+```
+[ -n "$TMUX" ] && export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+```
+
+It is [a variable of Claude Code](https://code.claude.com/docs/en/env-vars), not of this plugin. Use it only if tmux runs in a terminal that draws images, such as kitty or Ghostty. Do not set it with `allow-passthrough` off, in tmux older than 3.3, in a tmux popup, inside GNU screen or over SSH.
+
+**Size.** Inside tmux the size of a character in pixels is not known, and 10×20 is assumed. On a high-density screen images then come out too large, with a margin at the sides or a gap below. To correct it, put in the option "Character size" what this prints:
+
+```
+tmux display -p '#{client_cell_width}x#{client_cell_height}'
+```
+
+## Limitations
+
+- Only PNG. JPEG, WebP and GIF keep Claude Code's default line, because the terminal image element takes PNG or raw pixels only.
+- Claude Code hands over a large PNG (some 500 kB) as a JPEG, and the images of one tool group share 2 MiB. In both cases the PNG is drawn from its file path, which needs the terminal to read the file itself, and shows the file as it is now, even if it changed. That works in local Ghostty and kitty, and in tmux [with a variable](#tmux). In iTerm2, and in tmux without the variable, the plugin reads the file instead, up to 2 MiB. Over SSH such images are not drawn.
+- Images from MCP servers are found through the line that Claude Code writes after them, which names the PNG it saved in the session's `tool-results` folder. We found no documentation for that line: if a later version changes it, those images may stop being drawn until this plugin is updated. Images that Claude reads or sends do not depend on it.
+- Desktop app, VS Code extension and mobile are left untouched.
+- `SendUserFile` exists only in Remote Control sessions (`claude --remote-control` or `/rc`); reads work everywhere.
 
 ## Context and token use
 
@@ -134,61 +194,6 @@ claude plugin validate .
 The calls are `$.env.get`, `$.fs.read`, `$.fs.stat`, `$.session.surfaces`, `$.state.get`, `$.state.set` and `$.ui.resolve`. There is no `$.http`, `$.process`, `$.fs.write` or `$.model`.
 
 To report a security problem, open an [issue](https://github.com/frenolfi/claude-inline-png/issues).
-
-## Terminals
-
-This version has been tested in kitty and Ghostty, and in tmux 3.8a inside both, on macOS. The table is copied from the original plugin, [claude-inline-images](https://github.com/kbrianps/claude-inline-images); its other rows have not been checked again here.
-
-| Terminal | Result |
-| --- | --- |
-| Ghostty | image |
-| kitty | image |
-| tmux with passthrough (see below) | image |
-| tmux without passthrough, GNU screen | `[image] name.png` and the clickable path |
-| GNOME Terminal, Ptyxis, VS Code terminal | `[image] name.png` and the clickable path |
-
-It should also work in iTerm2 3.5 or newer, in fullscreen rendering, according to the Claude Code docs, but we have not tested it.
-
-The picture uses the kitty graphics protocol. Where the terminal can't draw it, you get the file name and the path, never a broken box.
-
-### tmux
-
-Add to `~/.tmux.conf` and restart tmux:
-
-```
-set -g allow-passthrough on
-set -g focus-events on
-```
-
-Without them you see `[image] name.png` in place of the picture. Seeing an image with `kitten icat` does not show that tmux is set up: `icat` turns `allow-passthrough` on by itself, for its own pane only.
-
-**Large images.** Set `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` to `1`, or images over 2 MiB are not drawn in tmux: Claude Code does not have the terminal open files there by itself. For one session:
-
-```
-CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1 claude
-```
-
-To have it in every tmux session, and only there, add to `~/.zshrc` or `~/.bashrc`:
-
-```
-[ -n "$TMUX" ] && export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
-```
-
-It is [a variable of Claude Code](https://code.claude.com/docs/en/env-vars), not of this plugin. Use it only if tmux runs in a terminal that draws images, such as kitty or Ghostty. Do not set it with `allow-passthrough` off, in tmux older than 3.3, in a tmux popup, inside GNU screen or over SSH.
-
-**Size.** Inside tmux the size of a character in pixels is not known, and 10×20 is assumed. On a high-density screen images then come out too large, with a margin at the sides or a gap below. To correct it, put in the option "Character size" what this prints:
-
-```
-tmux display -p '#{client_cell_width}x#{client_cell_height}'
-```
-
-## Limitations
-
-- Only PNG. JPEG, WebP and GIF keep Claude Code's default line, because the terminal image element takes PNG or raw pixels only.
-- Claude Code hands over a large PNG (some 500 kB) as a JPEG, and the images of one tool group share 2 MiB. In both cases the PNG is drawn from its file path, which needs the terminal to read the file itself, and shows the file as it is now, even if it changed. That works in local Ghostty and kitty, and in tmux [with a variable](#tmux). In iTerm2, and in tmux without the variable, the plugin reads the file instead, up to 2 MiB. Over SSH such images are not drawn.
-- Images from MCP servers are found through the line that Claude Code writes after them, which names the PNG it saved in the session's `tool-results` folder. We found no documentation for that line: if a later version changes it, those images may stop being drawn until this plugin is updated. Images that Claude reads or sends do not depend on it.
-- Desktop app, VS Code extension and mobile are left untouched.
-- `SendUserFile` exists only in Remote Control sessions (`claude --remote-control` or `/rc`); reads work everywhere.
 
 ## Development
 
