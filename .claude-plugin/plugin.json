@@ -1,0 +1,69 @@
+{
+  "name": "terminal-inline-png",
+  "version": "0.5.0",
+  "description": "Draws PNG images inline in the Claude Code terminal (Ghostty, kitty, tmux with passthrough): the ones Claude reads, the ones an MCP server returns and the ones Claude sends you",
+  "author": {
+    "name": "Federico Renolfi"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/frenolfi/claude-inline-png#readme",
+  "repository": "https://github.com/frenolfi/claude-inline-png",
+  "documentationUrl": "https://github.com/frenolfi/claude-inline-png#readme",
+  "supportUrl": "https://github.com/frenolfi/claude-inline-png/issues",
+  "privacyPolicyUrl": "https://github.com/frenolfi/claude-inline-png#privacy-and-security",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": [
+    "png",
+    "image",
+    "terminal",
+    "kitty",
+    "ghostty",
+    "claude-code-mod",
+    "claude-code-plugin"
+  ],
+  "engines": {
+    "claude-code": ">=2.1.326"
+  },
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "maxColumns": {
+      "type": "number",
+      "title": "terminal-inline-png: Maximum width",
+      "description": "Widest an image is drawn, in characters (terminal columns), from 10 to 255; -1 for no limit but the window's width",
+      "default": -1,
+      "min": -1,
+      "max": 255
+    },
+    "magnification": {
+      "type": "string",
+      "title": "terminal-inline-png: Magnification",
+      "description": "Screen pixels per pixel of the image. 2.0 is the usual size on a high-density (Retina) screen",
+      "options": [
+        "0.25",
+        "0.5",
+        "1.0",
+        "1.5",
+        "2.0"
+      ],
+      "default": "2.0"
+    },
+    "hint": {
+      "type": "boolean",
+      "title": "terminal-inline-png: Hint to Claude",
+      "description": "Tell Claude, in the description of its Read tool, that you see the PNGs it reads, so that it does not open them in another app",
+      "default": true
+    },
+    "hintTerminals": {
+      "type": "string",
+      "title": "terminal-inline-png: Hint terminals",
+      "description": "Where Claude is told so: TERM or TERM_PROGRAM names, separated by commas. In tmux, the terminal outside counts; add tmux if it is not detected",
+      "default": "xterm-kitty, xterm-ghostty, ghostty, iTerm.app"
+    },
+    "characterSize": {
+      "type": "string",
+      "title": "terminal-inline-png: Character size",
+      "description": "Width x height of a character in pixels, such as 16x34, for tmux and other terminals that do not state it. Empty: 10x20",
+      "default": ""
+    }
+  }
+}

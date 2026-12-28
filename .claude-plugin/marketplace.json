@@ -1,0 +1,13 @@
+{
+  "name": "claude-inline-png",
+  "owner": {
+    "name": "Federico Renolfi"
+  },
+  "description": "Claude Code mod that draws PNG images inline in the terminal",
+  "plugins": [
+    {
+      "name": "terminal-inline-png",
+      "source": "./"
+    }
+  ]
+}
