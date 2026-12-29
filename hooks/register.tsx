@@ -281,7 +281,11 @@ const draw = async (
           {source || isHidden ? (
             <Button key={`toggle-${image.id}`} label={isHidden ? 'expand' : 'collapse'} dimColor onPress={toggle} />
           ) : null}
-          {label ? <Text dimColor>{label}</Text> : null}
+          {label ? (
+            <Box flexShrink={0}>
+              <Text dimColor>{label}</Text>
+            </Box>
+          ) : null}
           <Text dimColor>{image.path ? <Link href={fileUrl(image.path)} label={image.path} /> : `[image] ${image.name}`}</Text>
         </Box>
       </Box>

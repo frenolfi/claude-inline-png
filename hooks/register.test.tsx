@@ -290,6 +290,16 @@ test('the size in pixels is between the button and the path, also when collapsed
   await ui.unmount()
 })
 
+test('a long path does not break the size in two lines', async ($, on) => {
+  engine(on)
+  const ui = await $.ui.mount(group('image/png', false, `/tmp/${'long-folder/'.repeat(20)}a.png`))
+
+  const boxes = await ui.findAll({ type: 'Box' })
+  const holders = boxes.filter(box => box.text === '(4x2px)')
+  expect(holders.map(box => box.props.flexShrink)).toEqual([0])
+  await ui.unmount()
+})
+
 test('the size of a reduced image is the original one', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(mcp([block('image/jpeg'), { type: 'text', text: REDUCED }]))
