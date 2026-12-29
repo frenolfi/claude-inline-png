@@ -234,6 +234,24 @@ Claude Code writes the declarations of its whole API into `.claude-plugin/types/
 
 The plugin API this mod uses is early access in Claude Code and may change between releases. Tested with Claude Code 2.1.358 in kitty and Ghostty.
 
+## Similar projects
+
+Other ways to see images while you use Claude Code in the terminal, as their authors describe them:
+
+| Project | What it shows |
+| --- | --- |
+| [claude-inline-images](https://github.com/kbrianps/claude-inline-images) | The project this one is based on: PNG images that Claude reads or sends you |
+| [claude-show-your-work](https://github.com/iamumeransari/claude-show-your-work) | Images, videos and recordings of browser tests, to review Claude's work |
+| [inline-images](https://github.com/diegomarty/inline-images) | Images that Claude reads, that you paste or that a reply names, in several formats; GIFs play |
+| [claude-inline-images](https://github.com/STiXzoOR/claude-inline-images) | Images that you paste, that tools and MCP servers return or that Claude sends you, with zoom; drawn with block characters in other terminals |
+| [claude-mod-term-images](https://github.com/recih/claude-mod-term-images) | Images that you paste, that Claude reads or names in a reply, and that MCP servers return |
+| [claude-mod-images](https://github.com/adamNewell/claude-mod-images) | Images that you paste, that Claude reads and that MCP servers return |
+| [claude-image-cli-mod](https://github.com/chrisns/claude-image-cli-mod) | Images that commands such as `imgcat` print, also in iTerm2 |
+| [claude-code-figures-plugin](https://github.com/natsukium/claude-code-figures-plugin) | Diagrams and LaTeX math in Claude's replies, and images from tools and MCP servers |
+| [claude-image-preview](https://github.com/JonasR-Git/claude-image-preview) | Thumbnails of the images in your prompt before you send it, also on Windows |
+| [claude-imgmod](https://github.com/sebgod/claude-imgmod) | The images of a session in a split of Windows Terminal |
+| [termpeek](https://github.com/0xNyk/termpeek) | Images, video, PDFs and code in a tmux pane, with Claude Code and other agents |
+
 ## License
 
 [MIT](LICENSE), icon and animation included. The only exception is the photograph shown in [assets/demo.gif](assets/demo.gif): © 2026 Federico Renolfi, all rights reserved.
