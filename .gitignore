@@ -1,3 +1,5 @@
 .DS_Store
 # Written by Claude Code for the editor; names the tools of the MCP servers you have connected.
 .claude-plugin/types/
+# Drafts and notes
+scratchpad/
