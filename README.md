@@ -18,24 +18,38 @@ By default a picture is drawn at twice its size in screen pixels, the usual size
 
 Each image has its path below it as a link: click it to open the file in your system image viewer. Next to it are the size of the image in pixels, such as `(1024x768px)`, and a button: `[ collapse ]` hides the image and `[ expand ]` shows it again (click them in fullscreen rendering).
 
-In classic rendering (`/tui classic`), images that have already scrolled up wrap like text when the window gets narrower. Hence fullscreen rendering (`/tui fullscreen`) is recommended: in this mode, when you resize the window, every image is drawn again at the new width.
+## Highlights
 
-Glacier photograph © 2026 Federico Renolfi, all rights reserved. The animation is under this repository's MIT license, but the photograph shown in it is not: you may copy the animation as part of this plugin or to talk about it, not extract the photograph or use it on its own.
+Easy to audit:
 
-## Terminals
+- **Small.** All the code that runs is one file of about 500 lines, [hooks/register.tsx](hooks/register.tsx).
+- **Runs no other programs.** It starts no commands or scripts, brings no binaries and needs nothing else installed.
 
-Works in terminals that support the [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/). Tested, on macOS, in kitty v0.51.1 and Ghostty v1.4.0, and in tmux 3.8a inside both.
+Made for high-resolution images:
 
-Where the terminal can't draw the picture, you get the file name and the path, never a broken box.
+- **Images over 2 MB, at full resolution.** When the file is on the same computer as the terminal, the terminal draws the original file, not the reduced copy that Claude receives. This includes the images from MCP servers.
+- **Magnification.** Images are drawn at a configurable [magnification](#configuration). Change it at any time. The images already drawn are redrawn at the new size.
+
+Made for long sessions:
+
+- **Images come back.** When you continue or resume a session, its images are drawn again, as long as their files are still at their original location.
+
+## Supported terminals
+
+Works in terminals that implement the [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/).
+
+Tested on macOS in kitty v0.51.1 and Ghostty v1.4.0, and in tmux 3.8a inside both.
+
+Where the terminal can't draw the picture, you still get the picture file name and the path, never a broken box.
 
 | Terminal | Result |
 | --- | --- |
 | Ghostty | image |
 | kitty | image |
-| tmux with [passthrough](#tmux) | image |
-| tmux without passthrough | `[image] name.png` and the clickable path |
+| tmux with [passthrough on](#terminals-with-tmux) | image |
+| tmux with passthrough off| `[image] name.png` and the clickable path |
 
-It should also work in iTerm2 3.5 or newer, in fullscreen rendering, according to the Claude Code docs, but we have not tested it.
+It should also work in Rex and iTerm2 3.5 in fullscreen rendering, but has not been tested yet. Rex may need `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1`.
 
 ## Install
 
@@ -75,19 +89,11 @@ Requires Claude Code 2.1.326 or newer.
 
 To update: `claude plugin update terminal-inline-png@claude-inline-png`. To remove: `claude plugin uninstall terminal-inline-png@claude-inline-png`.
 
-## Options
+## Configuration
 
-In `/config`:
+Plugin behaviour can be customised through configuration options.
 
-| Option | Values | Default |
-| --- | --- | --- |
-| terminal-inline-png: Maximum width | 10 to 255 characters (terminal columns), or -1 for no limit | -1 |
-| terminal-inline-png: Magnification | 0.25, 0.5, 1.0, 1.5 or 2.0 screen pixels per pixel of the image | 2.0 |
-| terminal-inline-png: Hint to Claude | on or off; see [The hint to Claude](#the-hint-to-claude) | on |
-| terminal-inline-png: Hint terminals | names separated by commas, compared with `TERM` and `TERM_PROGRAM` | xterm-kitty, xterm-ghostty, ghostty, iTerm.app |
-| terminal-inline-png: Character size | width x height of a character in pixels, such as `16x34`; used only where the terminal does not state it, as in [tmux](#tmux) | empty (10x20) |
-
-Or set one directly, at the prompt of the session:
+You can set one directly, at the prompt of the session with:
 
 ```
 /config terminal-inline-png.magnification=1.0
@@ -95,18 +101,43 @@ Or set one directly, at the prompt of the session:
 /config terminal-inline-png.hint=false
 ```
 
-For the size, the smallest of three wins: the magnified image, the maximum width and the window. With no limit, an image is still 255 characters wide at most, which is what Claude Code can draw. So a narrower window always shrinks the image, and a wide one never stretches it past the magnification.
+Or review / change several at once with `/config`:
 
-## tmux
+| Option | Values | Default |
+| --- | --- | --- |
+| terminal-inline-png: Maximum width | 10 to 255 characters (terminal columns), or -1 for no limit | -1 |
+| terminal-inline-png: Magnification | 0.25, 0.5, 1.0, 1.5 or 2.0 screen pixels per pixel of the image | 2.0 |
+| terminal-inline-png: Hint to Claude | on or off; see [The hint to Claude](#the-hint-to-claude) | on |
+| terminal-inline-png: Hint terminals | names separated by commas, compared with `TERM` and `TERM_PROGRAM` | xterm-kitty, xterm-ghostty, ghostty, iTerm.app |
+| terminal-inline-png: Character size | width x height of a character in pixels, such as `16x34`; used only where the terminal does not state it, as in [terminals with tmux](#terminals-with-tmux) | empty (10x20) |
 
-Add to `~/.tmux.conf` and restart tmux:
+The plugin decides the image size from the smallest of: the maximum desired character width, the width of the magnified image, and the width of the window, in characters.
+
+With no limit in the maximum width, an image is still resized to 255 characters wide at most.
+
+A narrower window always shrinks the image, but a wider one never stretches it past its magnified size or the maximum configured width.
+
+## Limitations
+
+- Only PNG. JPEG, WebP and GIF keep Claude Code's default line, because the terminal image element takes PNG or raw pixels only.
+- Claude Code hands over a large PNG (some 500 kB) as a JPEG, and the images of one tool group share 2 MiB. In both cases the PNG is drawn from its file path, which needs the terminal to read the file itself, and shows the file as it is now, even if it changed. That works in local Ghostty and kitty, and in tmux with [CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1](#terminals-with-tmux). In iTerm2, and in tmux without the variable, the plugin reads the file instead, up to 2 MiB. Over SSH such images are not drawn.
+- Images from MCP servers are found through the line that Claude Code writes after them, which names the PNG it saved in the session's `tool-results` folder. We found no documentation for that line: if a later version changes it, those images may stop being drawn until this plugin is updated. Images that Claude reads or sends do not depend on it.
+- In classic rendering (`/tui classic`), images that have already scrolled up wrap like text when the window gets narrower. Hence fullscreen rendering (`/tui fullscreen`) is recommended: in this mode, when you resize the window, every image is drawn again at the new width.
+- Desktop app, VS Code extension and mobile are left untouched.
+- `SendUserFile` exists only in Remote Control sessions (`claude --remote-control` or `/rc`); reads work everywhere.
+
+### Terminals with tmux
+
+For the plugin to show images in your terminal under tmux, you need allow-passthrough and focus-events.
+
+Restart tmux after adding the following to `~/.tmux.conf`:
 
 ```
 set -g allow-passthrough on
 set -g focus-events on
 ```
 
-Without them you see `[image] name.png` in place of the picture. Seeing an image with `kitten icat` does not show that tmux is set up: `icat` turns `allow-passthrough` on by itself, for its own pane only.
+Without them you'll see `[image] name.png` in place of the picture.
 
 **Large images.** Set `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` to `1`, or images over 2 MiB are not drawn in tmux: Claude Code does not have the terminal open files there by itself. For one session:
 
@@ -128,32 +159,37 @@ It is [a variable of Claude Code](https://code.claude.com/docs/en/env-vars), not
 tmux display -p '#{client_cell_width}x#{client_cell_height}'
 ```
 
-## Limitations
-
-- Only PNG. JPEG, WebP and GIF keep Claude Code's default line, because the terminal image element takes PNG or raw pixels only.
-- Claude Code hands over a large PNG (some 500 kB) as a JPEG, and the images of one tool group share 2 MiB. In both cases the PNG is drawn from its file path, which needs the terminal to read the file itself, and shows the file as it is now, even if it changed. That works in local Ghostty and kitty, and in tmux [with a variable](#tmux). In iTerm2, and in tmux without the variable, the plugin reads the file instead, up to 2 MiB. Over SSH such images are not drawn.
-- Images from MCP servers are found through the line that Claude Code writes after them, which names the PNG it saved in the session's `tool-results` folder. We found no documentation for that line: if a later version changes it, those images may stop being drawn until this plugin is updated. Images that Claude reads or sends do not depend on it.
-- Desktop app, VS Code extension and mobile are left untouched.
-- `SendUserFile` exists only in Remote Control sessions (`claude --remote-control` or `/rc`); reads work everywhere.
-
 ## Context and token use
 
-- **The hint to Claude: about 96 tokens** in each session in a terminal that draws images, or about 200 in tmux [without a variable](#tmux). It is described below, and you can turn it off. Other terminals, `claude -p` and other apps do not get it. `claude plugin details terminal-inline-png` does not count it.
-- **Everything else: 0 tokens.** The plugin has no skills, agents, commands, tools or MCP servers, and makes no model calls. The pictures exist only on your screen.
+The plugin includes no skills, agents, commands, tools or MCP servers, and makes no model calls. The pictures exist only on your screen, so no tokens are spent drawing pictures in the terminal.
+
+An image that Claude reads, or that an MCP server returns, uses tokens of its own. That is Claude Code's normal cost, and this plugin neither raises nor lowers it: collapsing a picture hides it from you, not from Claude.
+
+Since Claude Code knows that, by default -without mods like this one-, it cannot draw images in the terminal; whenever you ask to show an image, it tends to open the OS default viewer or similar external application.
+
+In order to avoid that behaviour, the plugin adds a Hint to Claude at the end of the description of Claude's `Read` tool, telling Claude that just by Reading an image the plugin displays it in the terminal.
+
+That hint requires about 100 tokens, but only once per session when the plugin is loaded. It is around 200 in tmux without [`CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1`](#terminals-with-tmux).
+
+The hint is described below, and you can turn it off (`/config`, "Hint to Claude").
 
 ### The hint to Claude
 
-Claude cannot see what a plugin draws. Asked to show an image, it tends to read it and also open it in another app, or to say that the terminal cannot show images. So the plugin adds this at the end of the description of Claude's `Read` tool:
+The plugin adds a Hint to Claude at the end of the description of Claude's `Read` tool:
 
 > With the plugin terminal-inline-png loaded, the user's terminal shows them every PNG you open with the Read tool (the plugin draws the image below the call). To show the user a PNG, just Read it. Do not also run `open` or any other viewer, unless the user explicitly asks for one.
 
-In iTerm2 it adds that PNGs over 2 MB are not drawn. In tmux without `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` the text is another:
+In iTerm2 it adds that PNGs over 2 MB are not drawn. In tmux without `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` the Hint text is another:
 
 > With the plugin terminal-inline-png loaded, the user's terminal can show them the PNGs you open with the Read tool (the plugin draws the image below the call). But this session runs inside tmux without CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1, so PNGs over 2 MB are not drawn, and smaller ones may not be. The first time the user asks to see a PNG, suggest that they set `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` in Claude Code, and `allow-passthrough on` in tmux.
 
-It is added in the terminals of the option "Hint terminals": kitty, Ghostty and iTerm2 by default. To add another, such as a derivative of kitty or Ghostty, put in that list what `echo $TERM` or `echo $TERM_PROGRAM` prints there. The names are only compared as text, whole and in any case (upper or lower): nothing in the list is run, and it has no patterns. The list decides who gets the hint, not where images are drawn.
+The Hint text is added only if the plugin detects that Claude is running in one of the terminals listed in the option "Hint terminals", by default: kitty, Ghostty and iTerm2.
+
+To add another terminal, such as a derivative of kitty or Ghostty, put in that list what `echo $TERM` or `echo $TERM_PROGRAM` prints there. The names are only compared as text, whole and in any case (upper or lower): nothing in the list is run, and it supports no patterns (i.e.: no * nor ?). The list decides who gets the hint, not where images are drawn.
 
 Inside tmux, what counts is the terminal outside, which the plugin knows by the variables `KITTY_WINDOW_ID` and `GHOSTTY_RESOURCES_DIR`. They tell the terminal in which tmux was *started*: if you attach to it later from another one, the hint follows the first. Where neither is set there is no hint; add `tmux` to the list to have it anyway.
+
+### Hint test and metrics
 
 We asked Claude to show two images, one after the other (a photo, then the same photo in black and white), in 60 sessions with the hint and 15 without (Claude Code 2.1.358, interactive):
 
@@ -166,8 +202,6 @@ We asked Claude to show two images, one after the other (a photo, then the same 
 In each session the second image went as the first. Even with the hint, Sonnet (10 sessions) and Opus (4) sometimes added how to open the image in a viewer in case you do not see it. With the hint Opus also wrote less: some 215 output tokens per image instead of 400 to 450 (medians). Haiku never opened a viewer, so with it the hint saves nothing.
 
 If images are not drawn in your setup, such as iTerm2 in classic rendering or large files over SSH, turn the hint off (`/config`, "Hint to Claude"): there it would be wrong. Turning it off also saves its tokens, which pays off if you seldom ask to see an image.
-
-An image that Claude reads, or that an MCP server returns, uses tokens of its own. That is Claude Code's normal cost, and this plugin neither raises nor lowers it: collapsing a picture hides it from you, not from Claude.
 
 ## Privacy and security
 
@@ -236,22 +270,10 @@ The plugin API this mod uses is early access in Claude Code and may change betwe
 
 ## Similar projects
 
-Other ways to see images while you use Claude Code in the terminal, as their authors describe them:
-
-| Project | What it shows |
-| --- | --- |
-| [claude-inline-images](https://github.com/kbrianps/claude-inline-images) | The project this one is based on: PNG images that Claude reads or sends you |
-| [claude-show-your-work](https://github.com/iamumeransari/claude-show-your-work) | Images, videos and recordings of browser tests, to review Claude's work |
-| [inline-images](https://github.com/diegomarty/inline-images) | Images that Claude reads, that you paste or that a reply names, in several formats; GIFs play |
-| [claude-inline-images](https://github.com/STiXzoOR/claude-inline-images) | Images that you paste, that tools and MCP servers return or that Claude sends you, with zoom; drawn with block characters in other terminals |
-| [claude-mod-term-images](https://github.com/recih/claude-mod-term-images) | Images that you paste, that Claude reads or names in a reply, and that MCP servers return |
-| [claude-mod-images](https://github.com/adamNewell/claude-mod-images) | Images that you paste, that Claude reads and that MCP servers return |
-| [claude-image-cli-mod](https://github.com/chrisns/claude-image-cli-mod) | Images that commands such as `imgcat` print, also in iTerm2 |
-| [claude-code-figures-plugin](https://github.com/natsukium/claude-code-figures-plugin) | Diagrams and LaTeX math in Claude's replies, and images from tools and MCP servers |
-| [claude-image-preview](https://github.com/JonasR-Git/claude-image-preview) | Thumbnails of the images in your prompt before you send it, also on Windows |
-| [claude-imgmod](https://github.com/sebgod/claude-imgmod) | The images of a session in a split of Windows Terminal |
-| [termpeek](https://github.com/0xNyk/termpeek) | Images, video, PDFs and code in a tmux pane, with Claude Code and other agents |
+There are many other ways to see images while you use Claude Code in the terminal: see [the list of those we found](SIMILAR_PROJECTS.md).
 
 ## License
 
-[MIT](LICENSE), icon and animation included. The only exception is the photograph shown in [assets/demo.gif](assets/demo.gif): © 2026 Federico Renolfi, all rights reserved.
+This repository's license is [MIT](LICENSE), icon and GIF animation included. The only exception is the photograph shown in [assets/demo.gif](assets/demo.gif). You may copy the GIF animation as part of this plugin or to talk about it, as long as you do not extract the photograph or use it on its own.
+
+Glacier photograph © 2026 Federico Renolfi, all rights reserved.
